@@ -32,10 +32,20 @@ HTML_UI = """
   .card input { width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px; border: 1px solid #3c4043; background: #131314; color: #fff; box-sizing: border-box; font-size: 15px; }
   .card button { width: 100%; padding: 12px; margin-top: 8px; border-radius: 24px; border: none; background: #8ab4f8; color: #131314; font-weight: bold; font-size: 15px; cursor: pointer; }
   .card button.secondary { background: #2d2f31; color: #e3e3e3; }
-  #chat-box { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-  .msg { padding: 12px 16px; border-radius: 18px; max-width: 82%; line-height: 1.5; white-space: pre-wrap; font-size: 15px; }
-  .user { background: #282a2c; color: #e3e3e3; align-self: flex-end; border-bottom-right-radius: 4px; }
-  .ai { background: transparent; color: #e3e3e3; align-self: flex-start; padding-left: 4px; }
+  #chat-box { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .msg-wrap { display: flex; flex-direction: column; max-width: 85%; }
+  .msg-wrap.user { align-self: flex-end; }
+  .msg-wrap.ai { align-self: flex-start; }
+  .msg { padding: 12px 16px; border-radius: 18px; line-height: 1.5; white-space: pre-wrap; font-size: 15px; }
+  .user .msg { background: #282a2c; color: #e3e3e3; border-bottom-right-radius: 4px; }
+  .ai .msg { background: transparent; color: #e3e3e3; padding-left: 4px; padding-bottom: 6px; }
+
+  /* Action Toolbar (Like, Dislike, Regenerate, Share, Copy, Speak) */
+  .actions { display: flex; align-items: center; gap: 4px; padding-left: 2px; margin-top: 2px; flex-wrap: wrap; }
+  .act-btn { background: transparent; border: none; color: #9aa0a6; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; cursor: pointer; padding: 0; }
+  .act-btn:hover { background: #282a2c; color: #e3e3e3; }
+  .act-btn.active { color: #8ab4f8; background: #282a2c; }
+  .act-spacer { flex: 1; }
 
   /* Gemini Pill Bar Style */
   .bottom-wrap { padding: 8px 12px 14px 12px; background: #131314; display: flex; flex-direction: column; align-items: center; }
@@ -92,6 +102,99 @@ HTML_UI = """
 <script>
 let isSignup = false;
 let voiceEnabled = true;
+let lastPrompt = "";
+
+function escapeHtml(str) {
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function appendUserMsg(text) {
+  const box = document.getElementById("chat-box");
+  const wrap = document.createElement("div");
+  wrap.className = "msg-wrap user";
+  wrap.innerHTML = `<div class="msg">${escapeHtml(text)}</div>`;
+  box.appendChild(wrap);
+}
+
+function appendAiMsg(text, promptUsed = "") {
+  const box = document.getElementById("chat-box");
+  const wrap = document.createElement("div");
+  wrap.className = "msg-wrap ai";
+
+  const msgDiv = document.createElement("div");
+  msgDiv.className = "msg";
+  msgDiv.innerText = text;
+  wrap.appendChild(msgDiv);
+
+  const actions = document.createElement("div");
+  actions.className = "actions";
+
+  // 1. Like
+  const likeBtn = document.createElement("button");
+  likeBtn.className = "act-btn";
+  likeBtn.title = "Like";
+  likeBtn.innerText = "👍";
+  likeBtn.onclick = () => {
+    likeBtn.classList.toggle("active");
+    dislikeBtn.classList.remove("active");
+  };
+
+  // 2. Dislike
+  const dislikeBtn = document.createElement("button");
+  dislikeBtn.className = "act-btn";
+  dislikeBtn.title = "Dislike";
+  dislikeBtn.innerText = "👎";
+  dislikeBtn.onclick = () => {
+    dislikeBtn.classList.toggle("active");
+    likeBtn.classList.remove("active");
+  };
+
+  // 3. Regenerate
+  const regenBtn = document.createElement("button");
+  regenBtn.className = "act-btn";
+  regenBtn.title = "Regenerate";
+  regenBtn.innerText = "🔄";
+  regenBtn.onclick = () => {
+    const q = promptUsed || lastPrompt;
+    if (q) sendMsg(q);
+  };
+
+  // 4. Share
+  const shareBtn = document.createElement("button");
+  shareBtn.className = "act-btn";
+  shareBtn.title = "Share";
+  shareBtn.innerText = "🔗";
+  shareBtn.onclick = async () => {
+    if (navigator.share) {
+      await navigator.share({ text: text });
+    } else {
+      navigator.clipboard.writeText(text);
+      alert("Jawab copy ho gaya, ab kahin bhi paste karke share karein!");
+    }
+  };
+
+  // 5. Copy
+  const copyBtn = document.createElement("button");
+  copyBtn.className = "act-btn";
+  copyBtn.title = "Copy";
+  copyBtn.innerText = "📋";
+  copyBtn.onclick = () => {
+    navigator.clipboard.writeText(text);
+    copyBtn.innerText = "✅";
+    setTimeout(() => copyBtn.innerText = "📋", 1500);
+  };
+
+  // 6. Speak / Read Aloud
+  const speakBtn = document.createElement("button");
+  speakBtn.className = "act-btn";
+  speakBtn.title = "Bolkar Sunayein";
+  speakBtn.innerText = "🔊";
+  speakBtn.onclick = () => speakText(text, true);
+
+  actions.append(likeBtn, dislikeBtn, regenBtn, shareBtn, copyBtn, speakBtn);
+  wrap.appendChild(actions);
+  box.appendChild(wrap);
+}
 
 function onPdfSelected() {
   const file = document.getElementById("pdf-file").files[0];
@@ -118,8 +221,8 @@ function toggleVoice() {
   }
 }
 
-function speakText(text) {
-  if (!voiceEnabled || !('speechSynthesis' in window)) return;
+function speakText(text, force = false) {
+  if ((!voiceEnabled && !force) || !('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
   const cleanText = text.replace(/[*#_`]/g, '');
   const utterance = new SpeechSynthesisUtterance(cleanText);
@@ -202,22 +305,33 @@ async function submitAuth() {
 
 function loadHistory(history) {
   const box = document.getElementById("chat-box");
+  box.innerHTML = "";
   const welcome = "Namaste! Main aapka Personal AI Assistant hoon. Aap mujhse bolkar ya likhkar kuch bhi puch sakte hain.";
-  box.innerHTML = `<div class="msg ai">${welcome}</div>`;
+  appendAiMsg(welcome);
+  let prevUserText = "";
   history.forEach(item => {
-    box.innerHTML += `<div class="msg ${item.role === 'user' ? 'user' : 'ai'}">${item.text}</div>`;
+    if (item.role === 'user') {
+      prevUserText = item.text;
+      appendUserMsg(item.text);
+    } else {
+      appendAiMsg(item.text, prevUserText);
+    }
   });
   box.scrollTop = box.scrollHeight;
   speakText(welcome);
 }
 
-async function sendMsg() {
+async function sendMsg(customText = null) {
   const input = document.getElementById("msg-input");
-  const text = input.value.trim();
+  const text = customText ? customText : input.value.trim();
   if (!text) return;
+  lastPrompt = text;
+
   const box = document.getElementById("chat-box");
-  box.innerHTML += `<div class="msg user">${text}</div>`;
-  input.value = "";
+  appendUserMsg(text);
+  if (!customText) input.value = "";
+  box.scrollTop = box.scrollHeight;
+
   const btn = document.getElementById("send-btn");
   btn.disabled = true; btn.innerText = "⏳";
 
@@ -228,7 +342,7 @@ async function sendMsg() {
 
   const res = await fetch("/chat", { method: "POST", body: fd });
   const data = await res.json();
-  box.innerHTML += `<div class="msg ai">${data.reply}</div>`;
+  appendAiMsg(data.reply, text);
   box.scrollTop = box.scrollHeight;
   speakText(data.reply);
 
