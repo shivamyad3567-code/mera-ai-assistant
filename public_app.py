@@ -23,10 +23,12 @@ HTML_UI = """
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Personal AI Assistant</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23ffffff'/%3E%3Ccircle cx='35' cy='43' r='16' fill='%234285F4'/%3E%3Ccircle cx='65' cy='52' r='8.5' fill='%23EA4335'/%3E%3Ccircle cx='65' cy='73' r='10' fill='%23FBBC05'/%3E%3Ccircle cx='80' cy='38' r='4.8' fill='%2334A853'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23ffffff'/%3E%3Ccircle cx='35' cy='43' r='16' fill='%234285F4'/%3E%3Ccircle cx='65' cy='52' r='8.5' fill='%23EA4335'/%3E%3Ccircle cx='65' cy='73' r='10' fill='%23FBBC05'/%3E%3Ccircle cx='80' cy='38' r='4.8' fill='%2334A853'/%3E%3C/svg%3E">
 <style>
   body { font-family: 'Segoe UI', sans-serif; background: #131314; color: #e3e3e3; margin: 0; display: flex; flex-direction: column; height: 100vh; }
   .header { background: #131314; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #282a2c; }
-  .header span { font-weight: 600; font-size: 18px; color: #e3e3e3; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; color: #e3e3e3; }
   .header-btns { display: flex; gap: 8px; align-items: center; }
   .card { max-width: 400px; margin: auto; padding: 24px; background: #1e1f20; border-radius: 16px; width: 88%; border: 1px solid #333537; }
   .card input { width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px; border: 1px solid #3c4043; background: #131314; color: #fff; box-sizing: border-box; font-size: 15px; }
@@ -36,16 +38,17 @@ HTML_UI = """
   .msg-wrap { display: flex; flex-direction: column; max-width: 85%; }
   .msg-wrap.user { align-self: flex-end; }
   .msg-wrap.ai { align-self: flex-start; }
+  .ai-row { display: flex; align-items: flex-start; gap: 10px; }
+  .ai-avatar { flex-shrink: 0; margin-top: 8px; }
   .msg { padding: 12px 16px; border-radius: 18px; line-height: 1.5; white-space: pre-wrap; font-size: 15px; }
   .user .msg { background: #282a2c; color: #e3e3e3; border-bottom-right-radius: 4px; }
-  .ai .msg { background: transparent; color: #e3e3e3; padding-left: 4px; padding-bottom: 6px; }
+  .ai .msg { background: transparent; color: #e3e3e3; padding-left: 2px; padding-bottom: 6px; }
 
   /* Action Toolbar (Like, Dislike, Regenerate, Share, Copy, Speak) */
-  .actions { display: flex; align-items: center; gap: 4px; padding-left: 2px; margin-top: 2px; flex-wrap: wrap; }
+  .actions { display: flex; align-items: center; gap: 4px; padding-left: 34px; margin-top: 2px; flex-wrap: wrap; }
   .act-btn { background: transparent; border: none; color: #9aa0a6; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; cursor: pointer; padding: 0; }
   .act-btn:hover { background: #282a2c; color: #e3e3e3; }
   .act-btn.active { color: #8ab4f8; background: #282a2c; }
-  .act-spacer { flex: 1; }
 
   /* Gemini Pill Bar Style */
   .bottom-wrap { padding: 8px 12px 14px 12px; background: #131314; display: flex; flex-direction: column; align-items: center; }
@@ -65,7 +68,16 @@ HTML_UI = """
 </head>
 <body>
 <div class="header">
-  <span>✨ AI Assistant</span>
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="48" fill="#ffffff" stroke="#e0e0e0" stroke-width="2"/>
+      <circle cx="35" cy="43" r="16" fill="#4285F4"/>
+      <circle cx="65" cy="52" r="8.5" fill="#EA4335"/>
+      <circle cx="65" cy="73" r="10" fill="#FBBC05"/>
+      <circle cx="80" cy="38" r="4.8" fill="#34A853"/>
+    </svg>
+    <span>AI Assistant</span>
+  </div>
   <div class="header-btns">
     <button id="voice-toggle" onclick="toggleVoice()" style="display:none; width:auto; margin:0; padding:6px 12px; border-radius:20px; border:none; background:#1e1f20; color:#e3e3e3; font-size:13px; cursor:pointer;">🔊 ON</button>
     <button id="logout-btn" onclick="logout()" style="display:none; width:auto; margin:0; padding:6px 12px; border-radius:20px; border:none; background:#3c1e1e; color:#f28b82; font-size:13px; cursor:pointer;">Logout</button>
@@ -73,7 +85,16 @@ HTML_UI = """
 </div>
 
 <div id="auth-box" class="card">
-  <h3 id="form-title" style="margin-top:0;">Login Karein</h3>
+  <div style="text-align:center; margin-bottom:12px;">
+    <svg width="56" height="56" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="48" fill="#ffffff" stroke="#e0e0e0" stroke-width="2"/>
+      <circle cx="35" cy="43" r="16" fill="#4285F4"/>
+      <circle cx="65" cy="52" r="8.5" fill="#EA4335"/>
+      <circle cx="65" cy="73" r="10" fill="#FBBC05"/>
+      <circle cx="80" cy="38" r="4.8" fill="#34A853"/>
+    </svg>
+  </div>
+  <h3 id="form-title" style="margin-top:0; text-align:center;">Login Karein</h3>
   <input type="text" id="username" placeholder="Username">
   <input type="password" id="password" placeholder="Password">
   <button onclick="submitAuth()" id="auth-btn">Login</button>
@@ -81,7 +102,7 @@ HTML_UI = """
   <p id="auth-msg" style="color:#f28b82; font-size:14px; margin-bottom:0;"></p>
 </div>
 
-<div id="chat-area" style="display:none; flex-direction:column; height:calc(100vh - 53px);">
+<div id="chat-area" style="display:none; flex-direction:column; height:calc(100vh - 55px);">
   <div id="chat-box"></div>
   <div class="bottom-wrap">
     <div id="file-badge">
@@ -104,6 +125,14 @@ let isSignup = false;
 let voiceEnabled = true;
 let lastPrompt = "";
 
+const LOGO_SVG = `<svg class="ai-avatar" width="26" height="26" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="48" fill="#ffffff"/>
+  <circle cx="35" cy="43" r="16" fill="#4285F4"/>
+  <circle cx="65" cy="52" r="8.5" fill="#EA4335"/>
+  <circle cx="65" cy="73" r="10" fill="#FBBC05"/>
+  <circle cx="80" cy="38" r="4.8" fill="#34A853"/>
+</svg>`;
+
 function escapeHtml(str) {
   return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
@@ -121,10 +150,15 @@ function appendAiMsg(text, promptUsed = "") {
   const wrap = document.createElement("div");
   wrap.className = "msg-wrap ai";
 
+  const row = document.createElement("div");
+  row.className = "ai-row";
+  row.innerHTML = LOGO_SVG;
+
   const msgDiv = document.createElement("div");
   msgDiv.className = "msg";
   msgDiv.innerText = text;
-  wrap.appendChild(msgDiv);
+  row.appendChild(msgDiv);
+  wrap.appendChild(row);
 
   const actions = document.createElement("div");
   actions.className = "actions";
