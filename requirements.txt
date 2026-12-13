@@ -1,4 +1,7 @@
-gradio
+fastapi
+uvicorn
+python-multipart
+python-dotenv
 google-genai
 pypdf
-python-dotenv
+pillow
