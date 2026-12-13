@@ -20,13 +20,13 @@ def ask_ai(user_message, file_bytes=None, mime_type=None, pdf_text=""):
     try:
         contents = []
 
-        # Agar Photo (image) upload hui hai toh use seedha bhejein
+        # Photo (Image) seedha Gemini Vision ko bhejein
         if file_bytes and mime_type and mime_type.startswith("image/"):
             contents.append(
                 types.Part.from_bytes(data=file_bytes, mime_type=mime_type)
             )
 
-        # Agar PDF ka text nikla hai toh prompt mein jodein
+        # PDF content jodein
         if pdf_text:
             prompt = (
                 f"PDF Content:\n{pdf_text[:20000]}\n\n"
